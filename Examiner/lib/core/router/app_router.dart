@@ -10,6 +10,13 @@ import '../../features/results/view/results_screen.dart';
 class AppRouter {
   static const String categories = '/';
 
+  static String resultsLocation(String examId, {String? attemptId}) {
+    if (attemptId != null && attemptId.isNotEmpty) {
+      return '/exams/$examId/results/$attemptId';
+    }
+    return '/exams/$examId/results';
+  }
+
   static final GoRouter router = GoRouter(
     initialLocation: categories,
     routes: [
@@ -60,9 +67,25 @@ class AppRouter {
         builder: (context, state) {
           final examId = state.pathParameters['examId']!;
           final examTitle = state.extra as String?;
+          final attemptId = state.uri.queryParameters['attemptId'];
           return ResultsScreen(
             examId: examId,
             examTitle: examTitle,
+            initialAttemptId: attemptId,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/exams/:examId/results/:attemptId',
+        name: 'attempt_result',
+        builder: (context, state) {
+          final examId = state.pathParameters['examId']!;
+          final attemptId = state.pathParameters['attemptId']!;
+          final examTitle = state.extra as String?;
+          return ResultsScreen(
+            examId: examId,
+            examTitle: examTitle,
+            initialAttemptId: attemptId,
           );
         },
       ),

@@ -59,6 +59,12 @@ class ExamsRepository {
     await batch.commit();
   }
 
+  Future<ExamModel?> getExamById(String examId) async {
+    final doc = await _firestore.collection('exams').doc(examId).get();
+    if (!doc.exists) return null;
+    return ExamModel.fromMap(doc.data() ?? {}, doc.id);
+  }
+
   Future<List<QuestionModel>> getQuestionsForExam(String examId) async {
     final snapshot =
         await _firestore.collection('exams').doc(examId).collection('questions').get();

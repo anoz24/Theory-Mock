@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/categories_repository.dart';
 import '../../../data/repositories/exams_repository.dart';
-import '../../auth/bloc/auth_bloc.dart';
-import '../bloc/browse_bloc.dart';
+import '../../auth/cubit/auth_cubit.dart';
+import '../cubit/browse_cubit.dart';
 
 class BrowseScreen extends StatelessWidget {
   const BrowseScreen({super.key});
@@ -14,10 +14,10 @@ class BrowseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => BrowseBloc(
+      create: (context) => BrowseCubit(
         categoriesRepository: context.read<CategoriesRepository>(),
         examsRepository: context.read<ExamsRepository>(),
-      )..add(const BrowseCategoriesSubscriptionRequested()),
+      )..loadCategories(),
       child: const BrowseView(),
     );
   }
@@ -28,7 +28,7 @@ class BrowseView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.select((AuthBloc bloc) => bloc.state.user);
+    final user = context.select((AuthCubit cubit) => cubit.state.user);
 
     return Scaffold(
       appBar: AppBar(
@@ -52,12 +52,12 @@ class BrowseView extends StatelessWidget {
             icon: const Icon(Icons.logout, size: 20),
             tooltip: 'Sign Out',
             onPressed: () {
-              context.read<AuthBloc>().add(const AuthLogoutRequested());
+              context.read<AuthCubit>().logout();
             },
           ),
         ],
       ),
-      body: BlocBuilder<BrowseBloc, BrowseState>(
+      body: BlocBuilder<BrowseCubit, BrowseState>(
         builder: (context, state) {
           switch (state.categoriesStatus) {
             case BrowseStatus.initial:
@@ -101,9 +101,8 @@ class BrowseView extends StatelessWidget {
                       ),
                       const SizedBox(height: 20),
                       OutlinedButton.icon(
-                        onPressed: () => context
-                            .read<BrowseBloc>()
-                            .add(const BrowseCategoriesSubscriptionRequested()),
+                        onPressed: () =>
+                            context.read<BrowseCubit>().loadCategories(),
                         icon: const Icon(Icons.refresh, size: 18),
                         label: const Text('Retry'),
                       ),

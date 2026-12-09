@@ -5,7 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/exam_model.dart';
 import '../../../data/repositories/attempts_repository.dart';
 import '../../../data/repositories/exams_repository.dart';
-import '../bloc/live_monitor_bloc.dart';
+import '../cubit/live_monitor_cubit.dart';
 
 class LiveMonitorScreen extends StatelessWidget {
   final String examId;
@@ -20,10 +20,10 @@ class LiveMonitorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => LiveMonitorBloc(
+      create: (context) => LiveMonitorCubit(
         attemptsRepository: context.read<AttemptsRepository>(),
         examsRepository: context.read<ExamsRepository>(),
-      )..add(LiveMonitorSubscriptionRequested(examId)),
+      )..watchActiveAttempts(examId),
       child: LiveMonitorView(
         examId: examId,
         examTitle: exam?.title,
@@ -60,7 +60,7 @@ class LiveMonitorView extends StatelessWidget {
           ),
         ],
       ),
-      body: BlocBuilder<LiveMonitorBloc, LiveMonitorState>(
+      body: BlocBuilder<LiveMonitorCubit, LiveMonitorState>(
         builder: (context, state) {
           switch (state.status) {
             case LiveMonitorStatus.initial:
@@ -105,8 +105,8 @@ class LiveMonitorView extends StatelessWidget {
                       const SizedBox(height: 20),
                       OutlinedButton.icon(
                         onPressed: () => context
-                            .read<LiveMonitorBloc>()
-                            .add(LiveMonitorSubscriptionRequested(examId)),
+                            .read<LiveMonitorCubit>()
+                            .watchActiveAttempts(examId),
                         icon: const Icon(Icons.refresh, size: 18),
                         label: const Text('Retry'),
                       ),
@@ -257,11 +257,9 @@ class LiveMonitorView extends StatelessWidget {
                                     : AppTheme.hairlineColor,
                               ),
                               onSelected: (_) {
-                                context.read<LiveMonitorBloc>().add(
-                                      LiveMonitorCandidateSelected(
-                                        attempt.candidateId,
-                                      ),
-                                    );
+                                context
+                                    .read<LiveMonitorCubit>()
+                                    .selectCandidate(attempt.candidateId);
                               },
                             );
                           }).toList(),

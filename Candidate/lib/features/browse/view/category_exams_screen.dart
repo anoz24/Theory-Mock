@@ -6,7 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/category_model.dart';
 import '../../../data/repositories/categories_repository.dart';
 import '../../../data/repositories/exams_repository.dart';
-import '../bloc/browse_bloc.dart';
+import '../cubit/browse_cubit.dart';
 
 class CategoryExamsScreen extends StatelessWidget {
   final String categoryId;
@@ -21,10 +21,10 @@ class CategoryExamsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => BrowseBloc(
+      create: (context) => BrowseCubit(
         categoriesRepository: context.read<CategoriesRepository>(),
         examsRepository: context.read<ExamsRepository>(),
-      )..add(BrowseExamsSubscriptionRequested(categoryId)),
+      )..loadExamsByCategory(categoryId),
       child: CategoryExamsView(
         categoryId: categoryId,
         categoryName: category?.name,
@@ -53,7 +53,7 @@ class CategoryExamsView extends StatelessWidget {
     );
 
     if (picked != null && context.mounted) {
-      context.read<BrowseBloc>().add(BrowseDateFilterChanged(picked));
+      context.read<BrowseCubit>().filterByDate(picked);
     }
   }
 
@@ -70,7 +70,7 @@ class CategoryExamsView extends StatelessWidget {
       body: Column(
         children: [
           // Date Filter Bar
-          BlocBuilder<BrowseBloc, BrowseState>(
+          BlocBuilder<BrowseCubit, BrowseState>(
             buildWhen: (prev, curr) => prev.selectedDate != curr.selectedDate,
             builder: (context, state) {
               final selectedDate = state.selectedDate;
@@ -116,9 +116,7 @@ class CategoryExamsView extends StatelessWidget {
                         label: Text(filterFormat.format(selectedDate)),
                         deleteIcon: const Icon(Icons.close, size: 14),
                         onDeleted: () {
-                          context
-                              .read<BrowseBloc>()
-                              .add(const BrowseDateFilterChanged(null));
+                          context.read<BrowseCubit>().clearDateFilter();
                         },
                       ),
                       const Spacer(),
@@ -135,7 +133,7 @@ class CategoryExamsView extends StatelessWidget {
 
           // Exams list
           Expanded(
-            child: BlocBuilder<BrowseBloc, BrowseState>(
+            child: BlocBuilder<BrowseCubit, BrowseState>(
               builder: (context, state) {
                 switch (state.examsStatus) {
                   case BrowseStatus.initial:
@@ -185,10 +183,9 @@ class CategoryExamsView extends StatelessWidget {
                             ),
                             const SizedBox(height: 20),
                             OutlinedButton.icon(
-                              onPressed: () => context.read<BrowseBloc>().add(
-                                    BrowseExamsSubscriptionRequested(
-                                        categoryId),
-                                  ),
+                              onPressed: () => context
+                                  .read<BrowseCubit>()
+                                  .loadExamsByCategory(categoryId),
                               icon: const Icon(Icons.refresh, size: 18),
                               label: const Text('Retry'),
                             ),
@@ -235,8 +232,8 @@ class CategoryExamsView extends StatelessWidget {
                               if (state.selectedDate != null)
                                 TextButton.icon(
                                   onPressed: () => context
-                                      .read<BrowseBloc>()
-                                      .add(const BrowseDateFilterChanged(null)),
+                                      .read<BrowseCubit>()
+                                      .clearDateFilter(),
                                   icon: const Icon(Icons.clear, size: 16),
                                   label: const Text('Clear date filter'),
                                 ),

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/models/attempt_model.dart';
 import '../../data/models/category_model.dart';
 import '../../data/models/exam_model.dart';
-import '../../features/auth/bloc/auth_bloc.dart';
+import '../../features/auth/cubit/auth_cubit.dart';
 import '../../features/auth/view/login_screen.dart';
 import '../../features/auth/view/register_screen.dart';
 import '../../features/browse/view/browse_screen.dart';
@@ -28,12 +28,12 @@ class GoRouterRefreshStream extends ChangeNotifier {
 }
 
 class AppRouter {
-  static GoRouter create(AuthBloc authBloc) {
+  static GoRouter create(AuthCubit authCubit) {
     return GoRouter(
       initialLocation: '/',
-      refreshListenable: GoRouterRefreshStream(authBloc.stream),
+      refreshListenable: GoRouterRefreshStream(authCubit.stream),
       redirect: (context, state) {
-        final authState = authBloc.state;
+        final authState = authCubit.state;
         final isAuth = authState.status == AuthStatus.authenticated;
         final isLoggingIn = state.matchedLocation == '/login';
         final isRegistering = state.matchedLocation == '/register';

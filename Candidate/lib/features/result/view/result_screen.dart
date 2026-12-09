@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/exams_repository.dart';
-import '../../auth/bloc/auth_bloc.dart';
+import '../../auth/cubit/auth_cubit.dart';
 import '../cubit/result_cubit.dart';
 import '../cubit/result_state.dart';
 
@@ -14,7 +14,7 @@ class ResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.select((AuthBloc bloc) => bloc.state.user);
+    final user = context.select((AuthCubit cubit) => cubit.state.user);
     final uid = user?.id ?? '';
 
     return BlocProvider(
@@ -102,7 +102,7 @@ class ResultView extends StatelessWidget {
                         label: const Text('Retry'),
                         onPressed: () {
                           final uid =
-                              context.read<AuthBloc>().state.user?.id ?? '';
+                              context.read<AuthCubit>().state.user?.id ?? '';
                           context
                               .read<ResultCubit>()
                               .loadResult(examId: examId, uid: uid);

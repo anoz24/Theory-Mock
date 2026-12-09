@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/exams_repository.dart';
-import '../bloc/exam_form_bloc.dart';
+import '../cubit/exam_form_cubit.dart';
 
 class ExamFormScreen extends StatelessWidget {
   final String categoryId;
@@ -18,7 +18,7 @@ class ExamFormScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ExamFormBloc(
+      create: (context) => ExamFormCubit(
         examsRepository: context.read<ExamsRepository>(),
         categoryId: categoryId,
       ),
@@ -57,14 +57,14 @@ class ExamFormView extends StatelessWidget {
       pickedTime.minute,
     );
 
-    context.read<ExamFormBloc>().add(ExamFormDateChanged(newDateTime));
+    context.read<ExamFormCubit>().updateDate(newDateTime);
   }
 
   @override
   Widget build(BuildContext context) {
     final dateFormat = DateFormat.yMMMd().add_jm();
 
-    return BlocListener<ExamFormBloc, ExamFormState>(
+    return BlocListener<ExamFormCubit, ExamFormState>(
       listenWhen: (prev, curr) => prev.status != curr.status,
       listener: (context, state) {
         if (state.status == ExamFormStatus.success) {
@@ -104,7 +104,7 @@ class ExamFormView extends StatelessWidget {
                 )
               : null,
         ),
-        body: BlocBuilder<ExamFormBloc, ExamFormState>(
+        body: BlocBuilder<ExamFormCubit, ExamFormState>(
           builder: (context, state) {
             return SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
@@ -134,8 +134,8 @@ class ExamFormView extends StatelessWidget {
                               prefixIcon: Icon(Icons.title, size: 20),
                             ),
                             onChanged: (value) => context
-                                .read<ExamFormBloc>()
-                                .add(ExamFormTitleChanged(value)),
+                                .read<ExamFormCubit>()
+                                .updateTitle(value),
                           ),
                           const SizedBox(height: 16),
                           InkWell(
@@ -170,8 +170,8 @@ class ExamFormView extends StatelessWidget {
                             onChanged: (value) {
                               final min = int.tryParse(value) ?? 0;
                               context
-                                  .read<ExamFormBloc>()
-                                  .add(ExamFormDurationChanged(min));
+                                  .read<ExamFormCubit>()
+                                  .updateDuration(min);
                             },
                           ),
                           const SizedBox(height: 16),
@@ -195,8 +195,8 @@ class ExamFormView extends StatelessWidget {
                             ),
                             value: state.showScore,
                             onChanged: (value) => context
-                                .read<ExamFormBloc>()
-                                .add(ExamFormShowScoreToggled(value)),
+                                .read<ExamFormCubit>()
+                                .toggleShowScore(value),
                           ),
                         ],
                       ),
@@ -220,9 +220,8 @@ class ExamFormView extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 8),
                         ),
-                        onPressed: () => context
-                            .read<ExamFormBloc>()
-                            .add(const ExamFormQuestionAdded()),
+                        onPressed: () =>
+                            context.read<ExamFormCubit>().addQuestion(),
                         icon: const Icon(Icons.add, size: 16),
                         label: const Text('Add Question'),
                       ),
@@ -283,8 +282,8 @@ class ExamFormView extends StatelessWidget {
                                       ),
                                       tooltip: 'Remove Question',
                                       onPressed: () => context
-                                          .read<ExamFormBloc>()
-                                          .add(ExamFormQuestionRemoved(index)),
+                                          .read<ExamFormCubit>()
+                                          .removeQuestion(index),
                                     ),
                                 ],
                               ),
@@ -298,11 +297,11 @@ class ExamFormView extends StatelessWidget {
                                       'e.g., Drivers must always yield to pedestrians at zebra crossings.',
                                 ),
                                 onChanged: (value) => context
-                                    .read<ExamFormBloc>()
-                                    .add(ExamFormQuestionTextChanged(
+                                    .read<ExamFormCubit>()
+                                    .updateQuestionText(
                                       index: index,
                                       text: value,
-                                    )),
+                                    ),
                               ),
                               const SizedBox(height: 14),
                               Row(
@@ -338,11 +337,11 @@ class ExamFormView extends StatelessWidget {
                                     ],
                                     selected: {q.correctAnswer},
                                     onSelectionChanged: (selected) {
-                                      context.read<ExamFormBloc>().add(
-                                            ExamFormQuestionAnswerChanged(
-                                              index: index,
-                                              correctAnswer: selected.first,
-                                            ),
+                                      context
+                                          .read<ExamFormCubit>()
+                                          .updateQuestionAnswer(
+                                            index: index,
+                                            correctAnswer: selected.first,
                                           );
                                     },
                                   ),
@@ -361,9 +360,7 @@ class ExamFormView extends StatelessWidget {
                     ),
                     onPressed: state.status == ExamFormStatus.submitting
                         ? null
-                        : () => context
-                            .read<ExamFormBloc>()
-                            .add(const ExamFormSubmitted()),
+                        : () => context.read<ExamFormCubit>().submitForm(),
                     icon: state.status == ExamFormStatus.submitting
                         ? const SizedBox(
                             width: 18,

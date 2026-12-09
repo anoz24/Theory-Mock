@@ -5,8 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/exam_model.dart';
 import '../../../data/repositories/exams_repository.dart';
-import '../../auth/bloc/auth_bloc.dart';
-import '../bloc/exam_entry_bloc.dart';
+import '../../auth/cubit/auth_cubit.dart';
+import '../cubit/exam_entry_cubit.dart';
 
 class ExamDetailScreen extends StatelessWidget {
   final String examId;
@@ -20,13 +20,13 @@ class ExamDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.select((AuthBloc bloc) => bloc.state.user);
+    final user = context.select((AuthCubit cubit) => cubit.state.user);
     final uid = user?.id ?? '';
 
     return BlocProvider(
-      create: (context) => ExamEntryBloc(
+      create: (context) => ExamEntryCubit(
         examsRepository: context.read<ExamsRepository>(),
-      )..add(ExamEntrySubscriptionRequested(examId: examId, uid: uid)),
+      )..watchExam(examId: examId, uid: uid),
       child: ExamDetailView(
         examId: examId,
         fallbackExam: exam,
@@ -47,10 +47,10 @@ class ExamDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.select((AuthBloc bloc) => bloc.state.user);
+    final user = context.select((AuthCubit cubit) => cubit.state.user);
     final dateFormat = DateFormat.yMMMd().add_jm();
 
-    return BlocListener<ExamEntryBloc, ExamEntryState>(
+    return BlocListener<ExamEntryCubit, ExamEntryState>(
       listenWhen: (prev, curr) => prev.admissionStatus != curr.admissionStatus,
       listener: (context, state) {
         switch (state.admissionStatus) {
@@ -103,7 +103,7 @@ class ExamDetailView extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Exam Overview'),
         ),
-        body: BlocBuilder<ExamEntryBloc, ExamEntryState>(
+        body: BlocBuilder<ExamEntryCubit, ExamEntryState>(
           builder: (context, state) {
             final exam = state.exam ?? fallbackExam;
 
@@ -345,15 +345,13 @@ class ExamDetailView extends StatelessWidget {
                       onPressed: isStarting
                           ? null
                           : () {
-                              context.read<ExamEntryBloc>().add(
-                                    ExamEntryStartAttemptRequested(
-                                      examId: examId,
-                                      uid: user?.id ?? '',
-                                      candidateName:
-                                          user?.displayName.isNotEmpty == true
-                                              ? user!.displayName
-                                              : 'Candidate',
-                                    ),
+                              context.read<ExamEntryCubit>().startExam(
+                                    examId: examId,
+                                    uid: user?.id ?? '',
+                                    candidateName:
+                                        user?.displayName.isNotEmpty == true
+                                            ? user!.displayName
+                                            : 'Candidate',
                                   );
                             },
                       icon: isStarting

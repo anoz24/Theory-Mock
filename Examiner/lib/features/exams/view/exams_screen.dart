@@ -6,7 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/category_model.dart';
 import '../../../data/models/exam_model.dart';
 import '../../../data/repositories/exams_repository.dart';
-import '../bloc/exams_bloc.dart';
+import '../cubit/exams_cubit.dart';
 
 class ExamsScreen extends StatelessWidget {
   final String categoryId;
@@ -21,9 +21,9 @@ class ExamsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ExamsBloc(
+      create: (context) => ExamsCubit(
         examsRepository: context.read<ExamsRepository>(),
-      )..add(ExamsSubscriptionRequested(categoryId)),
+      )..loadExams(categoryId),
       child: ExamsView(
         categoryId: categoryId,
         categoryName: category?.name,
@@ -43,7 +43,7 @@ class ExamsView extends StatelessWidget {
   });
 
   void _confirmDelete(BuildContext context, ExamModel exam) {
-    final bloc = context.read<ExamsBloc>();
+    final cubit = context.read<ExamsCubit>();
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -63,7 +63,7 @@ class ExamsView extends StatelessWidget {
             ),
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              bloc.add(ExamDeleteRequested(exam.id));
+              cubit.deleteExam(exam.id);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Deleted "${exam.title}"')),
               );
@@ -93,7 +93,7 @@ class ExamsView extends StatelessWidget {
         icon: const Icon(Icons.add, size: 20),
         label: const Text('New Exam'),
       ),
-      body: BlocConsumer<ExamsBloc, ExamsState>(
+      body: BlocConsumer<ExamsCubit, ExamsState>(
         listenWhen: (prev, curr) =>
             prev.actionErrorMessage != curr.actionErrorMessage &&
             curr.actionErrorMessage != null,
@@ -148,9 +148,8 @@ class ExamsView extends StatelessWidget {
                       ),
                       const SizedBox(height: 20),
                       OutlinedButton.icon(
-                        onPressed: () => context
-                            .read<ExamsBloc>()
-                            .add(ExamsSubscriptionRequested(categoryId)),
+                        onPressed: () =>
+                            context.read<ExamsCubit>().loadExams(categoryId),
                         icon: const Icon(Icons.refresh, size: 18),
                         label: const Text('Retry'),
                       ),

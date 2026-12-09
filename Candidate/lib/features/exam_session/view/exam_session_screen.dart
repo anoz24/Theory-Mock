@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/attempt_model.dart';
 import '../../../data/repositories/exams_repository.dart';
-import '../../auth/bloc/auth_bloc.dart';
-import '../bloc/exam_session_bloc.dart';
+import '../../auth/cubit/auth_cubit.dart';
+import '../cubit/exam_session_cubit.dart';
 
 class ExamSessionScreen extends StatelessWidget {
   final String examId;
@@ -19,17 +19,17 @@ class ExamSessionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.select((AuthBloc bloc) => bloc.state.user);
+    final user = context.select((AuthCubit cubit) => cubit.state.user);
     final uid = user?.id ?? '';
 
     return BlocProvider(
-      create: (context) => ExamSessionBloc(
+      create: (context) => ExamSessionCubit(
         examsRepository: context.read<ExamsRepository>(),
-      )..add(ExamSessionStarted(
+      )..initSession(
           examId: examId,
           uid: uid,
           initialAttempt: attempt,
-        )),
+        ),
       child: ExamSessionView(examId: examId),
     );
   }
@@ -48,7 +48,7 @@ class ExamSessionView extends StatelessWidget {
   }
 
   void _confirmQuit(BuildContext context) {
-    final bloc = context.read<ExamSessionBloc>();
+    final cubit = context.read<ExamSessionCubit>();
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -69,7 +69,7 @@ class ExamSessionView extends StatelessWidget {
             ),
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              bloc.add(const ExamSessionQuitRequested());
+              cubit.quitExam();
             },
             child: const Text('Quit (Score 0)'),
           ),
@@ -79,7 +79,7 @@ class ExamSessionView extends StatelessWidget {
   }
 
   void _confirmFinish(BuildContext context, ExamSessionState state) {
-    final bloc = context.read<ExamSessionBloc>();
+    final cubit = context.read<ExamSessionCubit>();
     final answeredCount = state.answers.length;
     final totalCount = state.questions.length;
 
@@ -99,7 +99,7 @@ class ExamSessionView extends StatelessWidget {
           FilledButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              bloc.add(const ExamSessionFinishRequested());
+              cubit.finishExam();
             },
             child: const Text('Submit Final'),
           ),
@@ -110,7 +110,7 @@ class ExamSessionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<ExamSessionBloc, ExamSessionState>(
+    return BlocListener<ExamSessionCubit, ExamSessionState>(
       listenWhen: (prev, curr) => prev.status != curr.status,
       listener: (context, state) {
         if (state.status == ExamSessionStatus.finished ||
@@ -140,7 +140,7 @@ class ExamSessionView extends StatelessWidget {
               tooltip: 'Leave Exam',
               onPressed: () => _confirmQuit(context),
             ),
-            title: BlocBuilder<ExamSessionBloc, ExamSessionState>(
+            title: BlocBuilder<ExamSessionCubit, ExamSessionState>(
               buildWhen: (prev, curr) =>
                   prev.remainingSeconds != curr.remainingSeconds,
               builder: (context, state) {
@@ -171,7 +171,7 @@ class ExamSessionView extends StatelessWidget {
               },
             ),
             actions: [
-              BlocBuilder<ExamSessionBloc, ExamSessionState>(
+              BlocBuilder<ExamSessionCubit, ExamSessionState>(
                 builder: (context, state) {
                   return Padding(
                     padding: const EdgeInsets.only(right: 8.0),
@@ -193,7 +193,7 @@ class ExamSessionView extends StatelessWidget {
               ),
             ],
           ),
-          body: BlocBuilder<ExamSessionBloc, ExamSessionState>(
+          body: BlocBuilder<ExamSessionCubit, ExamSessionState>(
             builder: (context, state) {
               switch (state.status) {
                 case ExamSessionStatus.initial:
@@ -323,8 +323,8 @@ class ExamSessionView extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                               onTap: () {
                                 context
-                                    .read<ExamSessionBloc>()
-                                    .add(ExamSessionIndexChanged(idx));
+                                    .read<ExamSessionCubit>()
+                                    .goToQuestion(idx);
                               },
                               child: Container(
                                 width: 34,
@@ -430,11 +430,9 @@ class ExamSessionView extends StatelessWidget {
                                 isSelected: selectedAnswer == true,
                                 accentColor: AppTheme.signalEmerald,
                                 onTap: () {
-                                  context.read<ExamSessionBloc>().add(
-                                        ExamSessionAnswerSelected(
-                                          questionId: q.id,
-                                          answer: true,
-                                        ),
+                                  context.read<ExamSessionCubit>().selectAnswer(
+                                        questionId: q.id,
+                                        answer: true,
                                       );
                                 },
                               ),
@@ -447,11 +445,9 @@ class ExamSessionView extends StatelessWidget {
                                 isSelected: selectedAnswer == false,
                                 accentColor: AppTheme.regulatoryRed,
                                 onTap: () {
-                                  context.read<ExamSessionBloc>().add(
-                                        ExamSessionAnswerSelected(
-                                          questionId: q.id,
-                                          answer: false,
-                                        ),
+                                  context.read<ExamSessionCubit>().selectAnswer(
+                                        questionId: q.id,
+                                        answer: false,
                                       );
                                 },
                               ),
@@ -479,11 +475,9 @@ class ExamSessionView extends StatelessWidget {
                               onPressed: state.isFirstQuestion
                                   ? null
                                   : () {
-                                      context.read<ExamSessionBloc>().add(
-                                            ExamSessionIndexChanged(
-                                              state.currentIndex - 1,
-                                            ),
-                                          );
+                                      context
+                                          .read<ExamSessionCubit>()
+                                          .previousQuestion();
                                     },
                               icon: const Icon(Icons.arrow_back, size: 16),
                               label: const Text('Back'),
@@ -498,11 +492,9 @@ class ExamSessionView extends StatelessWidget {
                             else
                               FilledButton.icon(
                                 onPressed: () {
-                                  context.read<ExamSessionBloc>().add(
-                                        ExamSessionIndexChanged(
-                                          state.currentIndex + 1,
-                                        ),
-                                      );
+                                  context
+                                      .read<ExamSessionCubit>()
+                                      .nextQuestion();
                                 },
                                 icon: const Icon(Icons.arrow_forward, size: 16),
                                 label: const Text('Next'),

@@ -35,18 +35,4 @@ class AttemptsRepository {
       return attempts;
     });
   }
-
-  Stream<AttemptModel> get onAttemptCompleted {
-    return _firestore
-        .collection('attempts')
-        .where('status', whereIn: ['finished', 'timeout'])
-        .snapshots()
-        .expand((snapshot) => snapshot.docChanges)
-        .where((change) =>
-            change.type == DocumentChangeType.added ||
-            change.type == DocumentChangeType.modified)
-        .map((change) =>
-            AttemptModel.fromMap(change.doc.data() ?? {}, change.doc.id));
-  }
 }
-

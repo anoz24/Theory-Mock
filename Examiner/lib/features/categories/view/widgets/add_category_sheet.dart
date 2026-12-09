@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../bloc/categories_bloc.dart';
+import '../../cubit/categories_cubit.dart';
 
 class AddCategorySheet extends StatefulWidget {
   const AddCategorySheet({super.key});
@@ -55,17 +55,15 @@ class _AddCategorySheetState extends State<AddCategorySheet> {
       return;
     }
 
-    context.read<CategoriesBloc>().add(
-          CategoryCreateRequested(
-            name: _nameController.text.trim(),
-            imageFile: _selectedImage!,
-          ),
+    context.read<CategoriesCubit>().addCategory(
+          name: _nameController.text.trim(),
+          imageFile: _selectedImage!,
         );
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<CategoriesBloc, CategoriesState>(
+    return BlocListener<CategoriesCubit, CategoriesState>(
       listenWhen: (previous, current) =>
           previous.actionStatus != current.actionStatus,
       listener: (context, state) {
@@ -213,7 +211,7 @@ class _AddCategorySheetState extends State<AddCategorySheet> {
                     ),
                   ),
                 const SizedBox(height: 24),
-                BlocBuilder<CategoriesBloc, CategoriesState>(
+                BlocBuilder<CategoriesCubit, CategoriesState>(
                   builder: (context, state) {
                     final isLoading =
                         state.actionStatus == CategoryActionStatus.loading;
