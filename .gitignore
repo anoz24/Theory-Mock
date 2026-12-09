@@ -88,6 +88,7 @@ xcuserdata/
 **/google-services.json
 **/GoogleService-Info.plist
 **/firebase_options.dart
+**/assets/firebase/*.json
 
 # ------------------------------------------------------------------------------
 # Keystores & Signing Keys

@@ -4,15 +4,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/models/attempt_model.dart';
 import '../../../data/models/question_model.dart';
 import '../../../data/repositories/exams_repository.dart';
+import '../../../data/repositories/notifications_repository.dart';
 
 part 'exam_session_state.dart';
 
 class ExamSessionCubit extends Cubit<ExamSessionState> {
   final ExamsRepository examsRepository;
+  final NotificationsRepository? notificationsRepository;
   StreamSubscription<int>? _timerSubscription;
 
-  ExamSessionCubit({required this.examsRepository})
-      : super(const ExamSessionState());
+  ExamSessionCubit({
+    required this.examsRepository,
+    this.notificationsRepository,
+  }) : super(const ExamSessionState());
 
   Future<void> initSession({
     required String examId,
@@ -155,9 +159,21 @@ class ExamSessionCubit extends Cubit<ExamSessionState> {
       );
       if (isClosed) return;
 
+      await _notifyExaminer(
+        score: score,
+        durationSec: durationSec,
+        status: 'finished',
+      );
+      if (isClosed) return;
+
       emit(state.copyWith(
         status: ExamSessionStatus.finished,
         score: score,
+        attempt: state.attempt?.copyWith(
+          status: 'finished',
+          score: score,
+          durationSec: durationSec,
+        ),
       ));
     } catch (e) {
       if (isClosed) return;
@@ -186,6 +202,11 @@ class ExamSessionCubit extends Cubit<ExamSessionState> {
       emit(state.copyWith(
         status: ExamSessionStatus.quit,
         score: 0,
+        attempt: state.attempt?.copyWith(
+          status: 'quit',
+          score: 0,
+          durationSec: durationSec,
+        ),
       ));
     } catch (e) {
       if (isClosed) return;
@@ -215,9 +236,21 @@ class ExamSessionCubit extends Cubit<ExamSessionState> {
       );
       if (isClosed) return;
 
+      await _notifyExaminer(
+        score: score,
+        durationSec: durationSec,
+        status: 'timeout',
+      );
+      if (isClosed) return;
+
       emit(state.copyWith(
         status: ExamSessionStatus.timeout,
         score: score,
+        attempt: state.attempt?.copyWith(
+          status: 'timeout',
+          score: score,
+          durationSec: durationSec,
+        ),
       ));
     } catch (e) {
       if (isClosed) return;
@@ -225,6 +258,35 @@ class ExamSessionCubit extends Cubit<ExamSessionState> {
         status: ExamSessionStatus.failure,
         errorMessage: e.toString(),
       ));
+    }
+  }
+
+  Future<void> _notifyExaminer({
+    required int score,
+    required int durationSec,
+    required String status,
+  }) async {
+    if (notificationsRepository == null) return;
+    try {
+      var examTitle = '';
+      try {
+        final exam = await examsRepository.getExam(state.examId).first;
+        examTitle = exam.title;
+      } catch (_) {}
+
+      await notificationsRepository!.sendExamCompletedNotification(
+        attemptId: state.attempt?.id ?? '${state.examId}_${state.uid}',
+        examId: state.examId,
+        examTitle: examTitle,
+        candidateId: state.uid,
+        candidateName: state.attempt?.candidateName ?? 'Candidate',
+        score: score,
+        totalQuestions: state.questions.length,
+        durationSec: durationSec,
+        status: status,
+      );
+    } catch (_) {
+      // Non-fatal: attempt submission already succeeded
     }
   }
 

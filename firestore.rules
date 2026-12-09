@@ -47,8 +47,14 @@ service cloud.firestore {
     // Document ID is strictly `{examId}_{uid}` to enforce one attempt per candidate
     match /attempts/{attemptId} {
       // Examiner reads all attempts for live monitor and results
-      // Candidate can only read their own attempt
-      allow read: if isExaminer() || (
+      // Candidate can get their own attempt (or check if it does not exist yet)
+      allow get: if isExaminer() || (
+        isCandidate() && (
+          resource == null ||
+          resource.data.candidateId == request.auth.uid
+        )
+      );
+      allow list: if isExaminer() || (
         isCandidate() && resource.data.candidateId == request.auth.uid
       );
 

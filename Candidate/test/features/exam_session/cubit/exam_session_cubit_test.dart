@@ -1,12 +1,17 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:candidate/data/models/attempt_model.dart';
+import 'package:candidate/data/models/exam_model.dart';
 import 'package:candidate/data/models/question_model.dart';
 import 'package:candidate/data/repositories/exams_repository.dart';
+import 'package:candidate/data/repositories/notifications_repository.dart';
 import 'package:candidate/features/exam_session/cubit/exam_session_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockExamsRepository extends Mock implements ExamsRepository {}
+
+class MockNotificationsRepository extends Mock
+    implements NotificationsRepository {}
 
 void main() {
   late MockExamsRepository mockExamsRepository;
@@ -39,6 +44,47 @@ void main() {
 
   setUp(() {
     mockExamsRepository = MockExamsRepository();
+  });
+
+  group('NotificationsRepository.buildFcmPayload', () {
+    test('builds formatted topic payload for examiners', () {
+      final payload = NotificationsRepository.buildFcmPayload(
+        attemptId: 'exam_1_uid_1',
+        examId: 'exam_1',
+        examTitle: 'Road Signs Mock',
+        candidateId: 'uid_1',
+        candidateName: 'Candidate One',
+        score: 2,
+        totalQuestions: 2,
+        durationSec: 185,
+        status: 'finished',
+      );
+
+      final message = payload['message'] as Map<String, dynamic>;
+      expect(message['topic'], equals('examiners'));
+      expect(
+        message['notification'],
+        equals({
+          'title': 'Candidate One finished Road Signs Mock',
+          'body': 'Score: 2/2 • Time taken: 3m 5s',
+        }),
+      );
+      expect(
+        message['data'],
+        equals({
+          'type': 'exam_finished',
+          'attemptId': 'exam_1_uid_1',
+          'examId': 'exam_1',
+          'candidateId': 'uid_1',
+          'candidateName': 'Candidate One',
+          'examTitle': 'Road Signs Mock',
+          'score': '2',
+          'totalQuestions': '2',
+          'durationSec': '185',
+          'status': 'finished',
+        }),
+      );
+    });
   });
 
   group('ExamSessionCubit', () {
@@ -277,6 +323,77 @@ void main() {
               uid: 'uid_1',
               score: 2,
               durationSec: 1800,
+            )).called(1);
+      },
+    );
+
+    blocTest<ExamSessionCubit, ExamSessionState>(
+      'sends FCM completion notification when finishExam succeeds',
+      build: () {
+        final mockNotifications = MockNotificationsRepository();
+        when(() => mockExamsRepository.finishAttempt(
+              examId: any(named: 'examId'),
+              uid: any(named: 'uid'),
+              score: any(named: 'score'),
+              durationSec: any(named: 'durationSec'),
+            )).thenAnswer((_) async {});
+        when(() => mockExamsRepository.getExam('exam_1')).thenAnswer(
+          (_) => Stream.value(
+            ExamModel(
+              id: 'exam_1',
+              categoryId: 'cat_1',
+              title: 'Highway Code',
+              date: DateTime(2026, 11, 8, 14, 0),
+              durationMin: 30,
+            ),
+          ),
+        );
+        when(() => mockNotifications.sendExamCompletedNotification(
+              attemptId: any(named: 'attemptId'),
+              examId: any(named: 'examId'),
+              examTitle: any(named: 'examTitle'),
+              candidateId: any(named: 'candidateId'),
+              candidateName: any(named: 'candidateName'),
+              score: any(named: 'score'),
+              totalQuestions: any(named: 'totalQuestions'),
+              durationSec: any(named: 'durationSec'),
+              status: any(named: 'status'),
+            )).thenAnswer((_) async {});
+
+        return ExamSessionCubit(
+          examsRepository: mockExamsRepository,
+          notificationsRepository: mockNotifications,
+        );
+      },
+      seed: () => ExamSessionState(
+        status: ExamSessionStatus.active,
+        examId: 'exam_1',
+        uid: 'uid_1',
+        attempt: sampleAttempt,
+        questions: const [sampleQuestion1, sampleQuestion2],
+        answers: const {'q_1': true, 'q_2': false},
+        remainingSeconds: 1500,
+        totalDurationSeconds: 1800,
+      ),
+      act: (cubit) => cubit.finishExam(),
+      expect: () => [
+        isA<ExamSessionState>()
+            .having((s) => s.status, 'status', ExamSessionStatus.submitting),
+        isA<ExamSessionState>()
+            .having((s) => s.status, 'status', ExamSessionStatus.finished)
+            .having((s) => s.score, 'score', 2),
+      ],
+      verify: (cubit) {
+        verify(() => cubit.notificationsRepository!.sendExamCompletedNotification(
+              attemptId: 'exam_1_uid_1',
+              examId: 'exam_1',
+              examTitle: 'Highway Code',
+              candidateId: 'uid_1',
+              candidateName: 'Candidate One',
+              score: 2,
+              totalQuestions: 2,
+              durationSec: 300,
+              status: 'finished',
             )).called(1);
       },
     );

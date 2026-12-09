@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/models/attempt_model.dart';
 import '../../../data/repositories/exams_repository.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../cubit/result_cubit.dart';
@@ -9,8 +10,13 @@ import '../cubit/result_state.dart';
 
 class ResultScreen extends StatelessWidget {
   final String examId;
+  final AttemptModel? initialAttempt;
 
-  const ResultScreen({super.key, required this.examId});
+  const ResultScreen({
+    super.key,
+    required this.examId,
+    this.initialAttempt,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -20,16 +26,28 @@ class ResultScreen extends StatelessWidget {
     return BlocProvider(
       create: (context) => ResultCubit(
         examsRepository: context.read<ExamsRepository>(),
-      )..loadResult(examId: examId, uid: uid),
-      child: ResultView(examId: examId),
+      )..loadResult(
+          examId: examId,
+          uid: uid,
+          initialAttempt: initialAttempt,
+        ),
+      child: ResultView(
+        examId: examId,
+        initialAttempt: initialAttempt,
+      ),
     );
   }
 }
 
 class ResultView extends StatelessWidget {
   final String examId;
+  final AttemptModel? initialAttempt;
 
-  const ResultView({super.key, required this.examId});
+  const ResultView({
+    super.key,
+    required this.examId,
+    this.initialAttempt,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -103,9 +121,11 @@ class ResultView extends StatelessWidget {
                         onPressed: () {
                           final uid =
                               context.read<AuthCubit>().state.user?.id ?? '';
-                          context
-                              .read<ResultCubit>()
-                              .loadResult(examId: examId, uid: uid);
+                          context.read<ResultCubit>().loadResult(
+                                examId: examId,
+                                uid: uid,
+                                initialAttempt: initialAttempt,
+                              );
                         },
                       ),
                     ],

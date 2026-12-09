@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/attempt_model.dart';
 import '../../../data/repositories/exams_repository.dart';
+import '../../../data/repositories/notifications_repository.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../cubit/exam_session_cubit.dart';
 
@@ -21,10 +22,17 @@ class ExamSessionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.select((AuthCubit cubit) => cubit.state.user);
     final uid = user?.id ?? '';
+    NotificationsRepository? notificationsRepository;
+    try {
+      notificationsRepository = context.read<NotificationsRepository>();
+    } catch (_) {
+      notificationsRepository = null;
+    }
 
     return BlocProvider(
       create: (context) => ExamSessionCubit(
         examsRepository: context.read<ExamsRepository>(),
+        notificationsRepository: notificationsRepository,
       )..initSession(
           examId: examId,
           uid: uid,
@@ -116,7 +124,7 @@ class ExamSessionView extends StatelessWidget {
         if (state.status == ExamSessionStatus.finished ||
             state.status == ExamSessionStatus.timeout ||
             state.status == ExamSessionStatus.quit) {
-          context.go('/exams/$examId/result');
+          context.go('/exams/$examId/result', extra: state.attempt);
         } else if (state.status == ExamSessionStatus.failure &&
             state.errorMessage != null) {
           ScaffoldMessenger.of(context).showSnackBar(

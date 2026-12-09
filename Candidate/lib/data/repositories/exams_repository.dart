@@ -96,6 +96,7 @@ class ExamsRepository {
         .collection('attempts')
         .doc('${examId}_$uid')
         .snapshots()
+        .where((doc) => doc.exists || !doc.metadata.isFromCache)
         .map((doc) {
       if (!doc.exists) return null;
       return AttemptModel.fromMap(doc.data() ?? {}, doc.id);

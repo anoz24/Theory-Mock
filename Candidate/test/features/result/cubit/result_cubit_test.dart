@@ -117,6 +117,37 @@ void main() {
     );
 
     blocTest<ResultCubit, ResultState>(
+      'uses initialAttempt when getAttempt returns null or stale active attempt',
+      build: () {
+        when(() => mockExamsRepository.getExam('exam_1'))
+            .thenAnswer((_) => Stream.value(sampleExam));
+        when(() => mockExamsRepository.getAttempt('exam_1', 'user_1'))
+            .thenAnswer((_) => Stream.value(null));
+        when(() => mockExamsRepository.getQuestionsForExam('exam_1'))
+            .thenAnswer((_) async => sampleQuestions);
+        return ResultCubit(examsRepository: mockExamsRepository);
+      },
+      act: (cubit) => cubit.loadResult(
+        examId: 'exam_1',
+        uid: 'user_1',
+        initialAttempt: sampleAttempt,
+      ),
+      expect: () => [
+        const ResultState(status: ResultStatus.loading),
+        const ResultState(
+          status: ResultStatus.success,
+          examTitle: 'Highway Code Test',
+          showScore: true,
+          candidateName: 'John Candidate',
+          attemptStatus: 'finished',
+          score: 2,
+          totalQuestions: 2,
+          durationSec: 420,
+        ),
+      ],
+    );
+
+    blocTest<ResultCubit, ResultState>(
       'emits [loading, failure] when fetching exam throws',
       build: () {
         when(() => mockExamsRepository.getExam('exam_1'))

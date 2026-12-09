@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/categories_repository.dart';
 import 'data/repositories/exams_repository.dart';
+import 'data/repositories/notifications_repository.dart';
 import 'features/auth/cubit/auth_cubit.dart';
 import 'firebase_options.dart';
 
@@ -19,6 +20,7 @@ void main() async {
   final authRepository = AuthRepository();
   final categoriesRepository = CategoriesRepository();
   final examsRepository = ExamsRepository();
+  final notificationsRepository = NotificationsRepository();
 
   final authCubit = AuthCubit(authRepository: authRepository)
     ..checkAuthStatus();
@@ -29,6 +31,7 @@ void main() async {
     authRepository: authRepository,
     categoriesRepository: categoriesRepository,
     examsRepository: examsRepository,
+    notificationsRepository: notificationsRepository,
     authCubit: authCubit,
     router: router,
   ));
@@ -38,6 +41,7 @@ class CandidateApp extends StatelessWidget {
   final AuthRepository authRepository;
   final CategoriesRepository categoriesRepository;
   final ExamsRepository examsRepository;
+  final NotificationsRepository notificationsRepository;
   final AuthCubit authCubit;
   final GoRouter router;
 
@@ -46,6 +50,7 @@ class CandidateApp extends StatelessWidget {
     required this.authRepository,
     required this.categoriesRepository,
     required this.examsRepository,
+    required this.notificationsRepository,
     required this.authCubit,
     required this.router,
   });
@@ -57,6 +62,7 @@ class CandidateApp extends StatelessWidget {
         RepositoryProvider.value(value: authRepository),
         RepositoryProvider.value(value: categoriesRepository),
         RepositoryProvider.value(value: examsRepository),
+        RepositoryProvider.value(value: notificationsRepository),
       ],
       child: BlocProvider.value(
         value: authCubit,

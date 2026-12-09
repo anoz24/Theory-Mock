@@ -106,7 +106,11 @@ class AppRouter {
           name: 'exam_result',
           builder: (context, state) {
             final examId = state.pathParameters['examId']!;
-            return ResultScreen(examId: examId);
+            final attempt = state.extra as AttemptModel?;
+            return ResultScreen(
+              examId: examId,
+              initialAttempt: attempt,
+            );
           },
         ),
       ],

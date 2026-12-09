@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../data/models/attempt_model.dart';
 import '../../../data/repositories/exams_repository.dart';
 import 'result_state.dart';
 
@@ -10,12 +11,22 @@ class ResultCubit extends Cubit<ResultState> {
   Future<void> loadResult({
     required String examId,
     required String uid,
+    AttemptModel? initialAttempt,
   }) async {
     emit(state.copyWith(status: ResultStatus.loading));
 
     try {
       final exam = await examsRepository.getExam(examId).first;
-      final attempt = await examsRepository.getAttempt(examId, uid).first;
+      AttemptModel? fetchedAttempt;
+      try {
+        fetchedAttempt = await examsRepository.getAttempt(examId, uid).first;
+      } catch (_) {
+        if (initialAttempt == null) rethrow;
+      }
+      final attempt =
+          (fetchedAttempt != null && fetchedAttempt.status != 'active')
+              ? fetchedAttempt
+              : (initialAttempt ?? fetchedAttempt);
       final questions = await examsRepository.getQuestionsForExam(examId);
 
       emit(state.copyWith(

@@ -104,6 +104,8 @@ class NotificationsRepository {
         badge: true,
         sound: true,
       );
+      final token = await _messaging.getToken();
+      debugPrint('FCM Token: $token');
       await _messaging.setForegroundNotificationPresentationOptions(
         alert: true,
         badge: true,
